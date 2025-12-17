@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AstroCast | Live Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        if (localStorage.getItem('astrocast-theme') === 'light') {
+            document.documentElement.classList.add('light-mode');
+        }
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: { night: '#050B14' }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root { --bg-color: #050B14; --text-main: #FFFFFF; --text-sub: #94A3B8; --card-bg: rgba(15, 23, 42, 0.6); --border-color: rgba(255, 255, 255, 0.08); --input-bg: rgba(30, 41, 59, 0.5); }
+        html.light-mode body { --bg-color: #F0F9FF; --text-main: #0F172A; --text-sub: #475569; --card-bg: rgba(255, 255, 255, 0.75); --border-color: rgba(0, 0, 0, 0.05); --input-bg: rgba(255, 255, 255, 0.9); }
+        body { background-color: var(--bg-color); color: var(--text-main); transition: background-color 0.3s, color 0.3s; }
+        .glass-panel { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--border-color); border-radius: 1.25rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); transition: all 0.3s ease; }
+        .text-sub { color: var(--text-sub); }
+        .input-box { background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-main); }
+        .chat-enter { animation: slideUp 0.3s ease-out forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    </style>
+</head>
+<body class="p-6 min-h-screen flex flex-col relative overflow-x-hidden">
+
+    <nav class="flex justify-between items-center mb-10 border-b border-white/5 pb-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-tr from-cyan-400 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg relative overflow-hidden">
+                <svg class="w-6 h-6 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+            </div>
+            <div><h1 class="text-2xl font-bold tracking-tight">AstroCast</h1><p class="text-[10px] text-sub uppercase tracking-widest">Solar Intelligence</p></div>
+        </div>
+        <div class="flex gap-4 items-center text-sm font-medium">
+            <a href="index.html" class="text-cyan-500 font-bold">Dashboard</a>
+            <a href="designer.html" class="text-sub hover:text-cyan-500 transition">Solar Designer</a>
+            <a href="report.html" class="text-sub hover:text-cyan-500 transition">Reports</a>
+            <button onclick="toggleTheme()" class="ml-4 p-2 text-cyan-400">💡</button>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto w-full space-y-8 flex-grow">
+        <div class="flex gap-3 mb-8">
+            <div class="relative w-full max-w-md group">
+                <input type="text" id="cityInput" value="Dehradun" class="input-box w-full rounded-xl px-5 py-3.5 pl-11 focus:outline-none focus:border-cyan-500 transition shadow-sm" placeholder="Search City...">
+                <span class="absolute left-4 top-4 text-sub">🔍</span>
+            </div>
+            <button onclick="updateDashboard()" class="bg-cyan-500 hover:bg-cyan-400 text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-cyan-500/30 transition-all transform hover:-translate-y-0.5">Search</button>
+            <button id="geo-btn" class="glass-panel px-5 rounded-xl text-cyan-500 text-lg hover:scale-105 transition" title="Use My Location">📍</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 glass-panel p-8 relative overflow-hidden group">
+                <div class="absolute top-0 right-0 w-40 h-40 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-cyan-500/20 transition"></div>
+                <h3 class="text-xs uppercase text-sub mb-4 font-bold tracking-widest">Solar Efficiency</h3>
+                <div class="flex items-baseline gap-2 mb-6">
+                    <span id="efficiency-score" class="text-7xl font-bold text-cyan-500">--</span><span class="text-3xl text-sub font-light">%</span>
+                </div>
+                <div class="w-full bg-slate-200/20 h-3 rounded-full mb-4 overflow-hidden"><div id="efficiency-bar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full w-0 transition-all duration-1000"></div></div>
+                <p id="forecast-summary" class="text-sm font-medium text-emerald-500 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Connecting...</p>
+            </div>
+            <div class="lg:col-span-8 glass-panel p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div><h3 class="font-bold text-xl">7-Day Irradiance Forecast</h3><p class="text-xs text-sub mt-1">GHI (Global Horizontal Irradiance)</p></div>
+                    <span class="text-[10px] uppercase font-bold bg-cyan-500/10 px-3 py-1 rounded-full text-cyan-500 border border-cyan-500/20">● Live API</span>
+                </div>
+                <div class="h-64 w-full"><canvas id="irradianceTrendChart"></canvas></div>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="p-5 glass-panel text-center hover:scale-[1.02] transition"><p class="text-sub text-[10px] uppercase tracking-widest mb-1">UV Index</p><p id="uv-peak" class="text-2xl font-bold">--</p></div>
+            <div class="p-5 glass-panel text-center hover:scale-[1.02] transition"><p class="text-sub text-[10px] uppercase tracking-widest mb-1">Temp</p><p id="ambient-temp" class="text-2xl font-bold">--</p></div>
+            <div class="p-5 glass-panel text-center hover:scale-[1.02] transition"><p class="text-sub text-[10px] uppercase tracking-widest mb-1">Tilt Angle</p><p id="tilt-degree" class="text-2xl font-bold text-yellow-500">--</p></div>
+            <div class="p-5 glass-panel text-center hover:scale-[1.02] transition"><p class="text-sub text-[10px] uppercase tracking-widest mb-1">Peak Hour</p><p class="text-2xl font-bold text-purple-500">12:30 PM</p></div>
+        </div>
+
+        <div class="glass-panel p-8 mt-6 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 to-pink-500"></div>
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <div>
+                    <h3 class="text-xl font-bold flex items-center gap-2"><span class="text-2xl">🧠</span> Solar Brain <span class="text-[10px] bg-purple-500/20 text-purple-400 px-2 py-1 rounded border border-purple-500/30">BETA</span></h3>
+                    <p class="text-sub text-sm mt-1">Train a model on historical data to predict future generation.</p>
+                </div>
+                <div class="flex gap-3 bg-black/20 p-2 rounded-xl border border-white/5">
+                    <input type="date" id="predictDate" class="bg-transparent text-sub text-sm outline-none px-2 py-1 border-r border-white/10" />
+                    <button onclick="runPrediction()" class="text-purple-400 hover:text-white font-bold text-sm px-3 py-1 transition">Run Prediction</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="p-4 rounded-xl border border-white/5 bg-black/5">
+                    <p class="text-xs text-sub uppercase tracking-widest mb-2">Model Status</p>
+                    <div id="model-status" class="flex items-center gap-2 text-yellow-500 font-mono text-sm"><span class="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></span> Waiting to train...</div>
+                    <div class="w-full bg-slate-700/30 h-1 mt-3 rounded-full overflow-hidden"><div id="training-bar" class="h-full bg-purple-500 w-0 transition-all duration-500"></div></div>
+                </div>
+                <div class="p-4 rounded-xl border border-white/5 bg-black/5">
+                    <p class="text-xs text-sub uppercase tracking-widest mb-1">Predicted Generation</p>
+                    <p class="text-3xl font-bold"><span id="pred-kwh">--</span> <span class="text-sm text-sub font-normal">kWh</span></p>
+                    <p class="text-[10px] text-sub mt-1">Based on historical weather patterns</p>
+                </div>
+                <div class="p-4 rounded-xl border border-white/5 bg-black/5">
+                    <p class="text-xs text-sub uppercase tracking-widest mb-1">AI Confidence</p>
+                    <p class="text-3xl font-bold text-purple-400"><span id="pred-conf">--</span>%</p>
+                    <p class="text-[10px] text-sub mt-1">R² Score (Accuracy Metric)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fixed bottom-8 right-8 z-50 flex flex-col items-end">
+        <div id="chat-window" class="hidden w-80 glass-panel mb-4 overflow-hidden origin-bottom-right shadow-2xl chat-enter">
+            <div class="bg-cyan-600 p-4 flex justify-between items-center text-white">
+                <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">🤖</div><div><h3 class="font-bold text-sm">SolarBot AI</h3><p class="text-[10px] opacity-80">Active</p></div></div>
+                <button onclick="toggleChat()" class="text-white hover:text-white/80">&times;</button>
+            </div>
+            <div id="chat-messages" class="h-72 p-4 overflow-y-auto space-y-3 bg-opacity-50"></div>
+            <div class="p-3 border-t border-white/10 flex gap-2">
+                <input type="text" id="chat-input" class="input-box w-full rounded-full px-4 py-2 text-sm focus:outline-none" placeholder="Ask me..." onkeypress="handleChatEnter(event)">
+                <button onclick="sendMessage()" class="bg-cyan-500 p-2 rounded-full text-white hover:bg-cyan-400">➤</button>
+            </div>
+        </div>
+        <button onclick="toggleChat()" class="w-14 h-14 bg-gradient-to-tr from-cyan-500 to-blue-600 rounded-full shadow-xl flex items-center justify-center text-white hover:scale-110 transition-all border-2 border-white/20">
+            <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" /></svg>
+        </button>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-6 left-6 flex flex-col gap-3 z-50 pointer-events-none"></div>
+    <script src="script.js"></script>
+    <script>
+        window.addEventListener('load', () => { initChart(); updateDashboard(); });
+        document.getElementById('geo-btn').addEventListener('click', () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => updateDashboard(pos.coords.latitude, pos.coords.longitude),
+                    () => showToast("Location Access Denied", "error")
+                );
+            } else { showToast("Geolocation Not Supported", "error"); }
+        });
+    </script>
+</body>
+</html>

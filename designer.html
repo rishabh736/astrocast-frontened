@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>AstroCast | Designer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script>
+        if (localStorage.getItem('astrocast-theme') === 'light') { document.documentElement.classList.add('light-mode'); }
+    </script>
+    <style>
+        :root { --bg-color: #050B14; --text-main: #FFFFFF; --text-sub: #94A3B8; --card-bg: rgba(15, 23, 42, 0.6); --border-color: rgba(255, 255, 255, 0.08); }
+        html.light-mode body { --bg-color: #F0F9FF; --text-main: #0F172A; --text-sub: #475569; --card-bg: rgba(255, 255, 255, 0.75); --border-color: rgba(0, 0, 0, 0.05); }
+        body { background-color: var(--bg-color); color: var(--text-main); font-family: 'Outfit', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .glass-panel { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--border-color); border-radius: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .text-sub { color: var(--text-sub); }
+        .panel-slot { transition: all 0.2s; background: rgba(255,255,255,0.05); border: 1px dashed var(--text-sub); }
+        .panel-slot:hover { border-color: #06B6D4; }
+        .panel-slot.active { background: linear-gradient(135deg, #06B6D4, #3B82F6); border: none; box-shadow: 0 0 15px rgba(6,182,212,0.4); }
+    </style>
+</head>
+<body class="p-6 min-h-screen flex flex-col">
+
+    <nav class="flex justify-between items-center mb-8 border-b border-white/5 pb-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-tr from-cyan-400 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg relative overflow-hidden">
+                <svg class="w-6 h-6 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+            </div>
+            <h1 class="text-2xl font-bold">AstroCast</h1>
+        </div>
+        <div class="flex gap-4 items-center text-sm font-medium">
+            <a href="index.html" class="text-sub hover:text-cyan-500 transition">Dashboard</a>
+            <a href="designer.html" class="text-cyan-500 font-bold">Solar Designer</a>
+            <a href="report.html" class="text-sub hover:text-cyan-500 transition">Reports</a>
+            <button onclick="toggleTheme()" class="ml-4 p-2 text-cyan-400">💡</button>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="glass-panel p-6 h-fit">
+            <h2 class="text-xl font-bold mb-1 flex items-center gap-2">Roof Configuration</h2>
+            <p class="text-xs text-sub mb-6">Click grid cells to place panels.</p>
+            <div class="space-y-6">
+                <div class="p-4 rounded-xl bg-black/5 border border-white/5 space-y-3">
+                    <div class="flex justify-between text-sm"><span class="text-sub">Panels</span><span id="panel-count" class="font-mono font-bold">0</span></div>
+                    <div class="flex justify-between text-sm"><span class="text-sub">Size</span><span class="font-mono text-cyan-500 font-bold"><span id="system-cap">0</span> kW</span></div>
+                    <div class="h-px bg-current opacity-10 my-2"></div>
+                    <div class="flex justify-between items-end"><span class="text-sub text-xs">Generation</span><span class="font-mono text-emerald-500 font-bold text-lg"><span id="est-gen">0</span> kWh</span></div>
+                </div>
+                <div>
+                    <label class="text-xs text-sub uppercase font-bold tracking-wider">Panel Wattage</label>
+                    <select id="panel-wattage" onchange="recalcDesigner()" class="w-full mt-2 bg-transparent border border-white/20 rounded-lg px-3 py-2 text-sm outline-none focus:border-cyan-500 text-sub">
+                        <option value="400">400W (Standard)</option>
+                        <option value="550">550W (High Eff.)</option>
+                    </select>
+                </div>
+                <button onclick="resetGrid()" class="w-full py-3 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 transition text-sm font-bold">Clear Grid</button>
+            </div>
+        </div>
+        <div class="lg:col-span-2 glass-panel p-6">
+            <div class="flex justify-between items-center mb-4"><span class="text-xs text-sub uppercase tracking-widest">Interactive Roof Area</span></div>
+            <div id="solar-grid" class="grid grid-cols-6 gap-3 w-full h-[400px]"></div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+    <script>
+        const grid = document.getElementById('solar-grid');
+        for(let i=0; i<24; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'panel-slot rounded-lg cursor-pointer relative';
+            slot.onclick = () => { slot.classList.toggle('active'); recalcDesigner(); };
+            grid.appendChild(slot);
+        }
+        function recalcDesigner() {
+            const active = document.querySelectorAll('.panel-slot.active').length;
+            const watts = parseInt(document.getElementById('panel-wattage').value);
+            const kw = (active * watts) / 1000;
+            document.getElementById('panel-count').innerText = active;
+            document.getElementById('system-cap').innerText = kw.toFixed(2);
+            document.getElementById('est-gen').innerText = (kw * 4.5).toFixed(1);
+        }
+        function resetGrid() { document.querySelectorAll('.panel-slot').forEach(e => e.classList.remove('active')); recalcDesigner(); }
+    </script>
+</body>
+</html>

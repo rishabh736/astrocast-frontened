@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>AstroCast | Reports</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script>
+        if (localStorage.getItem('astrocast-theme') === 'light') { document.documentElement.classList.add('light-mode'); }
+    </script>
+    <style>
+        :root { --bg-color: #050B14; --text-main: #FFFFFF; --text-sub: #94A3B8; --card-bg: rgba(15, 23, 42, 0.6); --border-color: rgba(255, 255, 255, 0.08); --input-bg: rgba(30, 41, 59, 0.5); }
+        html.light-mode body { --bg-color: #F0F9FF; --text-main: #0F172A; --text-sub: #475569; --card-bg: rgba(255, 255, 255, 0.75); --border-color: rgba(0, 0, 0, 0.05); --input-bg: rgba(255, 255, 255, 0.9); }
+        body { background-color: var(--bg-color); color: var(--text-main); font-family: 'Outfit', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .glass-panel { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid var(--border-color); border-radius: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .text-sub { color: var(--text-sub); }
+        .input-box { background: var(--input-bg); border: 1px solid var(--border-color); color: var(--text-main); }
+    </style>
+</head>
+<body class="p-6 min-h-screen flex flex-col">
+
+    <nav class="flex justify-between items-center mb-8 border-b border-white/5 pb-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-tr from-cyan-400 to-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg relative overflow-hidden">
+                <svg class="w-6 h-6 relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+            </div>
+            <h1 class="text-2xl font-bold">AstroCast</h1>
+        </div>
+        <div class="flex gap-4 items-center text-sm font-medium">
+            <a href="index.html" class="text-sub hover:text-cyan-500 transition">Dashboard</a>
+            <a href="designer.html" class="text-sub hover:text-cyan-500 transition">Solar Designer</a>
+            <a href="report.html" class="text-cyan-500 font-bold">Reports</a>
+            <button onclick="toggleTheme()" class="ml-4 p-2 text-cyan-400">💡</button>
+        </div>
+    </nav>
+
+    <div class="max-w-4xl mx-auto space-y-8">
+        <div class="flex flex-col md:flex-row justify-between items-end gap-4">
+            <div><h2 class="text-3xl font-bold mb-1">Solar Feasibility Report</h2><p class="text-sub text-sm">Generate official PDF reports with live satellite data.</p></div>
+            <div class="flex gap-2">
+                <input type="text" id="reportCityInput" value="Dehradun" class="input-box rounded-xl px-4 py-2 w-64 focus:outline-none focus:border-cyan-500" placeholder="Enter City...">
+                <button onclick="fetchReportData()" class="bg-cyan-500 hover:bg-cyan-400 text-white px-6 py-2 rounded-xl font-bold transition-all shadow-lg shadow-cyan-500/20">Fetch Data</button>
+            </div>
+        </div>
+
+        <div id="preview-card" class="glass-panel p-8 hidden animate-fade-in">
+            <div class="flex justify-between items-start mb-6">
+                <div><h3 class="text-xl font-bold" id="preview-city">--</h3><p class="text-sub text-sm">Live Data Snapshot</p></div>
+                <div class="text-right"><p class="text-xs text-sub">Solar Efficiency</p><p class="text-3xl font-bold text-emerald-500" id="preview-eff">--%</p></div>
+            </div>
+            <div class="grid grid-cols-3 gap-6 mb-8">
+                <div class="p-4 rounded-xl border border-white/5 bg-black/5"><p class="text-xs text-sub uppercase">Avg Irradiance</p><p class="text-xl font-bold mt-1"><span id="preview-ghi">--</span> <span class="text-xs font-normal text-sub">kWh/m²</span></p></div>
+                <div class="p-4 rounded-xl border border-white/5 bg-black/5"><p class="text-xs text-sub uppercase">Peak UV Index</p><p class="text-xl font-bold mt-1" id="preview-uv">--</p></div>
+                <div class="p-4 rounded-xl border border-white/5 bg-black/5"><p class="text-xs text-sub uppercase">Max Temp</p><p class="text-xl font-bold mt-1"><span id="preview-temp">--</span>°C</p></div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="downloadLivePDF()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-indigo-600/20">📄 Download Official PDF</button>
+                <button onclick="saveReportToBackend()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold transition-all shadow-lg shadow-emerald-600/20">☁️ Save to Cloud Database</button>
+            </div>
+        </div>
+
+        <div class="glass-panel overflow-hidden">
+            <div class="p-6 border-b border-white/5 bg-black/5"><h3 class="font-bold">Regional Context</h3></div>
+            <table class="w-full text-left">
+                <thead class="bg-black/10 text-sub text-sm"><tr><th class="p-4">Region</th><th class="p-4">Potential</th></tr></thead>
+                <tbody id="ranking-table" class="text-sub text-sm"></tbody>
+            </table>
+        </div>
+    </div>
+    <div id="toast-container" class="fixed bottom-6 left-6 flex flex-col gap-3 z-50 pointer-events-none"></div>
+    <script src="script.js"></script>
+    <script>
+        // Report Page Specific Logic
+        let reportData = { city: "", efficiency: 0, ghi: 0, uv: 0, temp: 0, date: "" };
+
+        async function fetchReportData() {
+            const city = document.getElementById('reportCityInput').value;
+            showToast("Fetching report data...", "info");
+            const coords = await fetchCoordinates(city);
+            if(!coords) { showToast("City Not Found", "error"); return; }
+            const data = await fetchWeatherData(coords.latitude, coords.longitude);
+            const daily = data.daily;
+            const avgGHI = (daily.shortwave_radiation_sum.map(v=>v*0.277).reduce((a,b)=>a+b,0)/7).toFixed(1);
+            
+            reportData = {
+                city: coords.name,
+                efficiency: Math.min(99, Math.round((avgGHI / 7.5) * 100)),
+                ghi: avgGHI,
+                uv: daily.uv_index_max[0].toFixed(1),
+                temp: Math.round(daily.temperature_2m_max[0]),
+                date: new Date().toLocaleDateString()
+            };
+
+            document.getElementById('preview-city').textContent = reportData.city;
+            document.getElementById('preview-eff').textContent = reportData.efficiency + "%";
+            document.getElementById('preview-ghi').textContent = reportData.ghi;
+            document.getElementById('preview-uv').textContent = reportData.uv;
+            document.getElementById('preview-temp').textContent = reportData.temp;
+            document.getElementById('preview-card').classList.remove('hidden');
+            showToast("Data Loaded Successfully", "success");
+        }
+
+        function downloadLivePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFillColor(6, 182, 212); doc.rect(0, 0, 210, 25, 'F');
+            doc.setTextColor(255, 255, 255); doc.setFontSize(22); doc.text("AstroCast Solar Report", 15, 17);
+            doc.setTextColor(0, 0, 0); doc.setFontSize(12);
+            doc.text(`Region: ${reportData.city}`, 15, 40); doc.text(`Date: ${reportData.date}`, 15, 48);
+            doc.setDrawColor(200); doc.line(15, 55, 195, 55);
+            doc.text(`Solar Efficiency: ${reportData.efficiency}%`, 15, 70);
+            doc.text(`Avg Irradiance: ${reportData.ghi} kWh/m2`, 15, 80);
+            doc.save(`Report_${reportData.city}.pdf`);
+            showToast("PDF Downloaded", "success");
+        }
+
+        const ukRanks = [{city: "Haridwar", val: 5.6}, {city: "Pantnagar", val: 5.5}, {city: "Dehradun", val: 5.4}];
+        document.getElementById('ranking-table').innerHTML = ukRanks.map(r => `<tr class="border-b border-white/5 hover:bg-white/5"><td class="p-4 font-bold text-sub">${r.city}</td><td class="p-4 text-cyan-500">${r.val} kWh/m²</td></tr>`).join('');
+    </script>
+</body>
+</html>
